@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Finder Quiz — Nintendo eShop</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --red: #E4000F;
+      --dark-red: #B8000C;
+      --bg: #1B1B1B;
+      --surface: #262626;
+      --surface-2: #333;
+      --text: #FFFFFF;
+      --text-muted: #999;
+      --border: #3A3A3A;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── STEP DOTS ── */
+    .step-dots {
+      position: fixed;
+      top: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      z-index: 50;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: all 0.35s ease;
+    }
+    .dot.done  { background: var(--red); width: 24px; border-radius: 100px; }
+    .dot.active { background: var(--text); transform: scale(1.25); }
+
+    /* ── SCREENS ── */
+    .screen {
+      display: none;
+      min-height: 100vh;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 100px 32px 60px;
+      animation: appear 0.4s ease;
+    }
+    .screen.active { display: flex; }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── INTRO ── */
+    #intro {
+      text-align: center;
+    }
+    .intro-eyebrow {
+      display: inline-block;
+      font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.14em;
+      color: var(--red);
+      margin-bottom: 24px;
+    }
+    .intro-title {
+      font-size: clamp(2.6rem, 8vw, 5rem);
+      font-weight: 900;
+      line-height: 1.0;
+      margin-bottom: 20px;
+    }
+    .intro-title span { color: var(--red); }
+    .intro-sub {
+      font-size: 1rem; color: var(--text-muted);
+      max-width: 400px; margin: 0 auto 44px;
+      line-height: 1.65;
+    }
+    .start-btn {
+      background: var(--red); color: #fff;
+      border: none; cursor: pointer; font-family: inherit;
+      font-size: 1.05rem; font-weight: 700;
+      padding: 17px 48px; border-radius: 100px;
+      letter-spacing: 0.02em;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .start-btn:hover { background: var(--dark-red); transform: scale(1.04); }
+    .intro-note { margin-top: 20px; font-size: 0.78rem; color: var(--text-muted); }
+
+    /* ── QUESTION SCREEN ── */
+    .q-screen { max-width: 640px; width: 100%; }
+
+    .q-number {
+      font-size: clamp(5rem, 20vw, 9rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--surface-2);
+      margin-bottom: 12px;
+      user-select: none;
+      transition: color 0.3s;
+    }
+    .q-number.lit { color: var(--red); }
+
+    .q-text {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+    .q-sub {
+      font-size: 0.9rem; color: var(--text-muted);
+      margin-bottom: 52px; line-height: 1.55;
+    }
+
+    /* ── SLIDER ── */
+    .slider-wrap { width: 100%; margin-bottom: 16px; }
+
+    .slider-ends {
+      display: flex; justify-content: space-between;
+      margin-bottom: 14px; font-size: 0.78rem; color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type=range] {
+      width: 100%; -webkit-appearance: none;
+      height: 4px; border-radius: 100px;
+      background: var(--surface-2);
+      outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--red); cursor: pointer;
+      box-shadow: 0 0 0 6px rgba(228,0,15,0.15);
+      transition: box-shadow 0.15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 14px rgba(228,0,15,0.15);
+    }
+
+    .slider-readout {
+      margin-top: 28px;
+      display: flex; align-items: baseline; gap: 16px;
+    }
+    .slider-big-val {
+      font-size: clamp(3rem, 10vw, 5rem);
+      font-weight: 900; color: var(--red);
+      line-height: 1; min-width: 1.2ch;
+      transition: color 0.2s;
+    }
+    .slider-desc-text {
+      font-size: 0.95rem; color: var(--text-muted);
+      font-weight: 500; max-width: 280px; line-height: 1.4;
+    }
+
+    /* ── NAV BUTTONS ── */
+    .q-actions {
+      display: flex; gap: 12px; margin-top: 52px;
+      align-items: center;
+    }
+    .btn-next {
+      background: var(--red); color: #fff;
+      border: none; cursor: pointer; font-family: inherit;
+      font-size: 0.95rem; font-weight: 700;
+      padding: 14px 36px; border-radius: 100px;
+      transition: background 0.2s, transform 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .btn-next:hover { background: var(--dark-red); transform: translateY(-2px); }
+    .btn-back {
+      background: none; color: var(--text-muted);
+      border: none; cursor: pointer; font-family: inherit;
+      font-size: 0.9rem; font-weight: 600;
+      padding: 14px 18px; border-radius: 100px;
+      transition: color 0.2s;
+    }
+    .btn-back:hover { color: var(--text); }
+
+    /* ── RESULTS ── */
+    #results { max-width: 700px; width: 100%; }
+
+    .results-label {
+      font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.14em;
+      color: #81C784; margin-bottom: 10px;
+    }
+    .results-title {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 900; margin-bottom: 6px; line-height: 1.1;
+    }
+    .results-blurb {
+      color: var(--text-muted); font-size: 0.88rem;
+      margin-bottom: 44px; line-height: 1.5;
+    }
+
+    .primary-game {
+      width: 100%;
+      border-top: 2px solid var(--red);
+      padding-top: 32px;
+      margin-bottom: 40px;
+      display: flex; gap: 28px; align-items: flex-start;
+    }
+    .game-icon-huge {
+      font-size: 4rem;
+      width: 88px; height: 88px;
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .primary-meta { flex: 1; }
+    .primary-genre {
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--red); margin-bottom: 6px;
+    }
+    .primary-name { font-size: 1.6rem; font-weight: 900; margin-bottom: 10px; line-height: 1.15; }
+    .primary-desc { color: var(--text-muted); font-size: 0.88rem; line-height: 1.6; margin-bottom: 18px; }
+    .primary-price {
+      font-size: 1.1rem; font-weight: 800;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .eShop-badge {
+      font-size: 0.7rem; font-weight: 700;
+      background: rgba(228,0,15,0.12); color: #FF7070;
+      padding: 4px 10px; border-radius: 6px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    .also-label {
+      font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--text-muted); margin-bottom: 14px;
+    }
+    .also-row {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 44px;
+    }
+    .also-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 100px; padding: 8px 14px;
+      font-size: 0.82rem; font-weight: 600;
+    }
+    .also-chip span { color: var(--text-muted); font-weight: 400; }
+
+    .results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-retake {
+      background: none; border: 1px solid var(--border); color: var(--text);
+      cursor: pointer; font-family: inherit;
+      font-size: 0.9rem; font-weight: 600;
+      padding: 13px 26px; border-radius: 100px;
+      transition: all 0.2s;
+    }
+    .btn-retake:hover { border-color: var(--text); }
+
+    /* ── DIVIDER LINE ── */
+    .rule { width: 100%; height: 1px; background: var(--border); margin: 0; }
+
+    @media (max-width: 540px) {
+      .screen { padding: 90px 24px 48px; }
+      .primary-game { flex-direction: column; gap: 18px; }
+      .q-number { font-size: 5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Step dots (shown during questions) -->
+<div class="step-dots" id="stepDots" style="display:none">
+  <div class="dot" id="dot1"></div>
+  <div class="dot" id="dot2"></div>
+  <div class="dot" id="dot3"></div>
+</div>
+
+<!-- ── INTRO ── -->
+<div class="screen active" id="intro">
+  <div class="intro-eyebrow">Nintendo eShop · Game Finder</div>
+  <h1 class="intro-title">Find your<br><span>game.</span> </h1>
+  <p class="intro-sub">3 questions. 1 recommendation; matched to how you actually play.</p>
+  <button class="start-btn" onclick="startQuiz()">Let's go →</button>
+  <p class="intro-note">No account needed · Less than 2 minutes to take</p>
+</div>
+
+<!-- ── QUESTION 1 ── -->
+<div class="screen" id="q1">
+  <div class="q-screen">
+    <div class="q-number" id="qn1">01</div>
+    <div class="q-text">How relaxing should your game feel?</div>
+    <div class="q-sub">In the past, have you liked peaceful escapes or heart-pounding action?</div>
+
+    <div class="slider-wrap">
+      <div class="slider-ends">
+        <span>🔥 Intense &amp; action-packed</span>
+        <span>😌 Calm &amp; laid-back</span>
+      </div>
+      <input type="range" id="s1" min="1" max="5" value="3" oninput="updateSlider(1)">
+      <div class="slider-readout">
+        <div class="slider-big-val" id="v1">3</div>
+        <div class="slider-desc-text" id="d1"></div>
+      </div>
+    </div>
+
+    <div class="q-actions">
+      <button class="btn-back" onclick="goIntro()">← Back</button>
+      <button class="btn-next" onclick="goTo('q2', 1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── QUESTION 2 ── -->
+<div class="screen" id="q2">
+  <div class="q-screen">
+    <div class="q-number" id="qn2">02</div>
+    <div class="q-text">How much do you love multiplayer?</div>
+    <div class="q-sub">Do you want company on your adventure, or do you prefer to trek it alone?</div>
+
+    <div class="slider-wrap">
+      <div class="slider-ends">
+        <span>🧍 Solo only</span>
+        <span>👥 Always with others</span>
+      </div>
+      <input type="range" id="s2" min="1" max="5" value="3" oninput="updateSlider(2)">
+      <div class="slider-readout">
+        <div class="slider-big-val" id="v2">3</div>
+        <div class="slider-desc-text" id="d2"></div>
+      </div>
+    </div>
+
+    <div class="q-actions">
+      <button class="btn-back" onclick="goTo('q1', 0)">← Back</button>
+      <button class="btn-next" onclick="goTo('q3', 2)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── QUESTION 3 ── -->
+<div class="screen" id="q3">
+  <div class="q-screen">
+    <div class="q-number" id="qn3">03</div>
+    <div class="q-text">How important is a deep story?</div>
+    <div class="q-sub">Are you here for the plot and characters, or straight gameplay thrills?</div>
+
+    <div class="slider-wrap">
+      <div class="slider-ends">
+        <span>🕹️ Pure gameplay</span>
+        <span>📖 Rich narrative</span>
+      </div>
+      <input type="range" id="s3" min="1" max="5" value="3" oninput="updateSlider(3)">
+      <div class="slider-readout">
+        <div class="slider-big-val" id="v3">3</div>
+        <div class="slider-desc-text" id="d3"></div>
+      </div>
+    </div>
+
+    <div class="q-actions">
+      <button class="btn-back" onclick="goTo('q2', 1)">← Back</button>
+      <button class="btn-next" onclick="showResults()">See my match ✨</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESULTS ── -->
+<div class="screen" id="results">
+  <div id="resultsInner" style="width:100%; max-width:700px;"></div>
+</div>
+
+<script>
+const GAMES = [
+  { name:"Animal Crossing: New Horizons", relaxation:5, social:4, narrative:1, price:"$59.99", genre:"Life Simulation",  icon:"🏝️", color:"#7BC67E", desc:"Create your dream island paradise. Fish, catch bugs, decorate your home, and visit friends online in this charming life simulator." },
+  { name:"Stardew Valley",                relaxation:5, social:2, narrative:3, price:"$14.99", genre:"Farm Simulation",   icon:"🌾", color:"#8BC34A", desc:"Escape to the countryside, build the farm of your dreams, and uncover the secrets of Pelican Town at your own pace." },
+  { name:"Zelda: Breath of the Wild",     relaxation:3, social:1, narrative:4, price:"$59.99", genre:"Action Adventure",  icon:"🗡️", color:"#4CAF50", desc:"Explore a vast open world, solve creative puzzles, and uncover the legend of Calamity Ganon across Hyrule." },
+  { name:"Zelda: Tears of the Kingdom",   relaxation:3, social:1, narrative:5, price:"$69.99", genre:"Action Adventure",  icon:"🌌", color:"#66BB6A", desc:"Build, fly, and fight your way across a transformed Hyrule in this massive sequel filled with mystery and invention." },
+  { name:"Super Smash Bros. Ultimate",    relaxation:1, social:5, narrative:1, price:"$59.99", genre:"Fighting",          icon:"🥊", color:"#F44336", desc:"Every fighter, every stage — the ultimate crossover brawl. Perfect for competitive nights and couch chaos." },
+  { name:"Mario Kart 8 Deluxe",           relaxation:3, social:5, narrative:1, price:"$59.99", genre:"Racing",            icon:"🏎️", color:"#FF9800", desc:"Race 96 tracks with friends and family. The most complete Mario Kart experience, perfect for any occasion." },
+  { name:"Splatoon 3",                    relaxation:2, social:4, narrative:2, price:"$59.99", genre:"Shooter",           icon:"🦑", color:"#FF5722", desc:"Ink your way to victory in colorful team battles. Paint the arena, splat opponents, and rise through the ranks." },
+  { name:"Pokémon Scarlet",               relaxation:3, social:3, narrative:3, price:"$59.99", genre:"RPG",               icon:"⚡", color:"#FFEB3B", desc:"Explore the open-world Paldea region, catch hundreds of Pokémon, and battle your way to become a Champion." },
+  { name:"Metroid Dread",                 relaxation:1, social:1, narrative:4, price:"$39.99", genre:"Action",            icon:"🚀", color:"#607D8B", desc:"Survive the hostile planet ZDR as Samus Aran in this intense, atmospheric Metroidvania thriller." },
+  { name:"Fire Emblem: Three Houses",     relaxation:3, social:1, narrative:5, price:"$59.99", genre:"Strategy RPG",      icon:"⚔️", color:"#9C27B0", desc:"Lead students, forge deep relationships, and guide them through a war that reshapes a continent's fate." },
+  { name:"Kirby: Forgotten Land",         relaxation:5, social:2, narrative:3, price:"$59.99", genre:"Platformer",        icon:"🌸", color:"#FF80AB", desc:"Kirby explores a mysterious post-civilisation world in this charming, accessible 3D platformer for all ages." },
+  { name:"Mario Party Superstars",        relaxation:4, social:5, narrative:1, price:"$59.99", genre:"Party",             icon:"🎉", color:"#E91E63", desc:"100 classic mini-games and beloved boards from the series' past. The definitive party game for groups." },
+  { name:"Super Mario Odyssey",           relaxation:4, social:1, narrative:2, price:"$59.99", genre:"Platformer",        icon:"🎩", color:"#E53935", desc:"Travel across incredible kingdoms with Cappy and collect Power Moons to save Princess Peach." },
+  { name:"Minecraft",                     relaxation:4, social:4, narrative:1, price:"$29.99", genre:"Sandbox",           icon:"⛏️", color:"#795548", desc:"Build, survive, and explore an infinite world. Play solo or team up with friends in creative or survival mode." },
+  { name:"Ring Fit Adventure",            relaxation:2, social:1, narrative:2, price:"$79.99", genre:"Fitness RPG",       icon:"💪", color:"#00BCD4", desc:"Defeat enemies using real physical exercises and progress through a fun RPG while actually working out." },
+  { name:"Xenoblade Chronicles 3",        relaxation:2, social:1, narrative:5, price:"$59.99", genre:"JRPG",              icon:"🌟", color:"#3F51B5", desc:"An emotionally rich JRPG epic spanning hundreds of hours, filled with unforgettable characters and battles." },
+  { name:"Pikmin 4",                      relaxation:4, social:1, narrative:3, price:"$59.99", genre:"Strategy",          icon:"🌿", color:"#66BB6A", desc:"Command adorable Pikmin creatures to explore, collect treasures, and rescue castaways in a charming strategy adventure." },
+  { name:"Luigi's Mansion 3",             relaxation:4, social:2, narrative:3, price:"$59.99", genre:"Adventure",         icon:"👻", color:"#43A047", desc:"Guide Luigi through a haunted hotel, vacuuming up ghosts and solving puzzles floor by floor." },
+];
+
+const DESC1 = { 1:"Non-stop adrenaline — bring it on!", 2:"Mostly intense, some breathers", 3:"Balanced — a bit of both", 4:"Mostly relaxing with light challenge", 5:"Pure chill vibes only" };
+const DESC2 = { 1:"I prefer flying solo", 2:"Occasional co-op is fine", 3:"Mix of solo and social", 4:"I love teaming up", 5:"The more the merrier!" };
+const DESC3 = { 1:"Just gameplay — skip the cutscenes", 2:"A light story is fine", 3:"Good story is a bonus", 4:"I love a well-told story", 5:"I'm here for the narrative" };
+
+let answers = { relaxation: 3, social: 3, narrative: 3 };
+
+function updateSlider(n) {
+  const val = parseInt(document.getElementById('s' + n).value);
+  document.getElementById('v' + n).textContent = val;
+  const descs = [DESC1, DESC2, DESC3];
+  document.getElementById('d' + n).textContent = descs[n - 1][val];
+  const pct = ((val - 1) / 4) * 100;
+  document.getElementById('s' + n).style.background =
+    `linear-gradient(to right, #E4000F ${pct}%, #333 ${pct}%)`;
+  // Light up the big number when moved from center
+  const numEl = document.getElementById('qn' + n);
+  if (numEl) numEl.classList.toggle('lit', val !== 3);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function updateDots(active) {
+  // active = 0 means intro/results — hide dots
+  const dotsEl = document.getElementById('stepDots');
+  if (active < 1) { dotsEl.style.display = 'none'; return; }
+  dotsEl.style.display = 'flex';
+  for (let i = 1; i <= 3; i++) {
+    const d = document.getElementById('dot' + i);
+    d.className = 'dot';
+    if (i < active) d.classList.add('done');
+    else if (i === active) d.classList.add('active');
+  }
+}
+
+function startQuiz() {
+  updateDots(1);
+  showScreen('q1');
+}
+
+function goIntro() {
+  updateDots(0);
+  showScreen('intro');
+}
+
+function goTo(screenId, doneBefore) {
+  // save answers
+  answers.relaxation = parseInt(document.getElementById('s1').value);
+  answers.social     = parseInt(document.getElementById('s2').value);
+  answers.narrative  = parseInt(document.getElementById('s3').value);
+  const qNum = parseInt(screenId.replace('q', ''));
+  updateDots(qNum);
+  showScreen(screenId);
+}
+
+function showResults() {
+  answers.relaxation = parseInt(document.getElementById('s1').value);
+  answers.social     = parseInt(document.getElementById('s2').value);
+  answers.narrative  = parseInt(document.getElementById('s3').value);
+  updateDots(0);
+
+  const ranked = GAMES.map(g => {
+    const dist = Math.sqrt(
+      Math.pow(g.relaxation - answers.relaxation, 2) +
+      Math.pow(g.social     - answers.social, 2) +
+      Math.pow(g.narrative  - answers.narrative, 2)
+    );
+    return { ...g, dist };
+  }).sort((a, b) => a.dist - b.dist);
+
+  const top    = ranked[0];
+  const others = ranked.slice(1, 5);
+
+  const traits = [];
+  if (answers.relaxation >= 4) traits.push('relaxing');
+  else if (answers.relaxation <= 2) traits.push('high-intensity');
+  else traits.push('balanced');
+  if (answers.social >= 4) traits.push('social');
+  else if (answers.social <= 2) traits.push('solo-focused');
+  if (answers.narrative >= 4) traits.push('story-driven');
+  else if (answers.narrative <= 2) traits.push('gameplay-first');
+
+  document.getElementById('resultsInner').innerHTML = `
+    <div class="results-label">✓ Your match is in</div>
+    <div class="results-title">We found your game.</div>
+    <div class="results-blurb">Based on your taste for ${traits.join(', ')} games.</div>
+
+    <div class="primary-game">
+      <div class="game-icon-huge" style="background:${top.color}22">${top.icon}</div>
+      <div class="primary-meta">
+        <div class="primary-genre">${top.genre}</div>
+        <div class="primary-name">${top.name}</div>
+        <div class="primary-desc">${top.desc}</div>
+        <div class="primary-price">
+          ${top.price}
+          <span class="eShop-badge">On eShop</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="also-label">You might also like</div>
+    <div class="also-row">
+      ${others.map(g => `
+        <div class="also-chip">
+          ${g.icon} ${g.name} <span>· ${g.price}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="results-actions">
+      <button class="btn-retake" onclick="retake()">↺ Retake Quiz</button>
+    </div>
+  `;
+
+  localStorage.setItem('quizResult', JSON.stringify({
+    answers,
+    top: { name: top.name, genre: top.genre, icon: top.icon, price: top.price },
+    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  }));
+
+  showScreen('results');
+}
+
+function retake() {
+  answers = { relaxation: 3, social: 3, narrative: 3 };
+  [1, 2, 3].forEach(n => {
+    document.getElementById('s' + n).value = 3;
+    updateSlider(n);
+  });
+  updateDots(0);
+  showScreen('intro');
+}
+
+// Init
+window.addEventListener('DOMContentLoaded', () => {
+  [1, 2, 3].forEach(n => updateSlider(n));
+});
+</script>
+
+</body>
+</html>
